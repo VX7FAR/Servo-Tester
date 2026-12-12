@@ -48,9 +48,9 @@ void setup(){
   display.setCursor(0,0);
 
   pinMode(3, OUTPUT);
-  pinMode(sweep_pin, INPUT);
+  pinMode(sweep_pin, INPUT_PULLUP);
   pinMode(7, OUTPUT);
-  pinMode(reset_pin, INPUT);
+  pinMode(reset_pin, INPUT_PULLUP);
   pinMode(servopin, OUTPUT);
 
   //Remove the code below till the end of setup() if you dont want animation
@@ -65,8 +65,8 @@ void setup(){
 }
 
 void loop(){
-  sweep = digitalRead(sweep_pin);
-  reset = digitalRead(reset_pin);
+  sweep = !digitalRead(sweep_pin);
+  reset = !digitalRead(reset_pin);
   pulse = range/ float(analogRead(0));
   display.clearDisplay();
   display.setCursor(0,0);
@@ -161,3 +161,23 @@ void loop(){
 
   display.display();
 }
+
+// #include<Arduino.h>
+
+// #define resetpinout 7
+// #define resetpinin 8
+
+// int resethighfor = 0;
+
+// void setup(){
+//     Serial.begin(9600);
+//     digitalWrite(resetpinout, HIGH);
+//     pinMode(resetpinin, LOW);
+// }
+
+// void loop(){
+//     if(digitalRead(resetpinin) == HIGH){
+//         resethighfor++;
+//         Serial.println("Reset pressed ");
+//     }
+// }
