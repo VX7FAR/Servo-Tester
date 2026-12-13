@@ -16,168 +16,116 @@
 
 String mode = "manual";
 
+enum current_mode
+{
+  sweep,
+  manual,
+  reset
+};
+current_mode device_mode = manual;
+unsigned reset_time;
+float frame_time;
+unsigned long last_milis;
+
 size_t SCREEN_WIDTH = 128;
 size_t SCREEN_LENGTH = 32;
-uint8_t ADDRESS = 0x3C;         //Set to whatever your address is, normally it is 0x3C
+uint8_t ADDRESS = 0x3C; // Set to whatever your address is, normally it is 0x3C
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_LENGTH, &Wire, -1);
 
-float pulse = 0.0f;
-size_t max = 1023;
-size_t min = 0;
-float range = max - min;
-size_t servopin = 11;
-
-float increment = 5.55f;
-
-bool sweep = false;         //This refers to the mode button  
+bool sweep_pressed = false; // This refers to the mode button
 uint8_t sweep_pin = 3;
-bool reset = false; 
-uint8_t reset_pin = 7;
+bool manual_pressed = false;
+uint8_t manual_pin = 7;
+int pot_value = 0;
+int previous_pot;
+uint8_t potpin = A0;
 
-const uint8_t *start_animation[] = {frame0, frame1, frame2, frame3, frame4, frame5, frame6, frame7, frame8, frame9, frame10, frame11} ;
+float servo_pulse;
 
-void setup(){
+const uint8_t *start_animation[] = {frame0, frame1, frame2, frame3, frame4, frame5, frame6, frame7, frame8, frame9, frame10, frame11};
+
+void setup()
+{
   Serial.begin(9600);
-  if(!display.begin(SSD1306_SWITCHCAPVCC, ADDRESS)){
-    while (true){ Serial.println("Display not found"); }
+  if (!display.begin(SSD1306_SWITCHCAPVCC, ADDRESS))
+  {
+    while (true)
+    {
+      Serial.println("Display not found");
+    }
   }
 
   display.clearDisplay();
   display.setTextWrap(false);
   display.setTextColor(SSD1306_WHITE);
-  display.setCursor(0,0);
+  display.setCursor(0, 0);
 
   pinMode(3, OUTPUT);
   pinMode(sweep_pin, INPUT_PULLUP);
   pinMode(7, OUTPUT);
-  pinMode(reset_pin, INPUT_PULLUP);
-  pinMode(servopin, OUTPUT);
+  pinMode(manual_pin, INPUT_PULLUP);
 
-  //Remove the code below till the end of setup() if you dont want animation
-  for(int i=0; i<12; i++){
-    display.clearDisplay();
-    display.setCursor(0,0);
-    display.drawBitmap(0,0,start_animation[i], 128, 32, SSD1306_WHITE);
-    display.display();
-    delay(125);
-  }
+  // Remove the code below till the end of setup() if you dont want animation
+  //  for(int i=0; i<12; i++){
+  //    display.clearDisplay();
+  //    display.setCursor(0,0);
+  //    display.drawBitmap(0,0,start_animation[i], 128, 32, SSD1306_WHITE);
+  //    display.display();
+  //    delay(125);
+  //  }
   display.clearDisplay();
 }
 
-void loop(){
-  sweep = !digitalRead(sweep_pin);
-  reset = !digitalRead(reset_pin);
-  pulse = range/ float(analogRead(0));
-  display.clearDisplay();
-  display.setCursor(0,0);
-  display.setTextSize(1);
-  display.println("MODE: " + mode);
+void loop()
+{
+  frame_time = millis() - last_milis;
+  last_milis = millis();
 
-  if(sweep && reset){
-    mode == "calibration";
+  sweep_pressed = !digitalRead(sweep_pin);
+  manual_pressed = !digitalRead(manual_pin);
+  pot_value = analogRead(potpin);
+
+  servo_pulse = 1.0 + (pot_value/1023.0);
+
+  if (abs(pot_value - previous_pot) > 2)
+  {
+    Serial.print("POT VALUE: ");
+    Serial.println(pot_value);
+    previous_pot = pot_value;
   }
-  else if(reset){
-    mode == "reset";
+
+  if (sweep_pressed && manual_pressed)
+  {
+    device_mode = reset;
   }
-  else if(sweep){
-    if(mode == "manual"){
-      mode = "sweep";
+  else
+  {
+    if (sweep_pressed)
+    {
+      device_mode = sweep;
     }
-    else if(mode == "sweep"){
-      mode = "manual";
+    if (manual_pressed)
+    {
+      device_mode = manual;
+    }
+  }
+
+  if(device_mode == reset){
+    reset_time += frame_time;
+    if(reset_time < 3000){
+      Serial.println("Mode: Reset");
     }
     else{
-      mode = "manual";
+      reset_time = 0;
+      device_mode = manual;
     }
   }
-
-
-  if(mode == "calibration"){
-    display.clearDisplay();
-    display.setCursor(0,0);
-    display.println("MODE: CALIBRATION");
-    display.setTextWrap(true);
-    display.println("Move to maximum position for 3 seconds");
-    display.display();
-    delay(3000);
-    max = analogRead(0);
-
-    display.clearDisplay();
-    display.setCursor(0,0);
-    display.println("MODE: CALIBRATION");
-    display.println("Move to minimum position for 3 seconds");
-    display.display();
-    delay(3000);
-    min = analogRead(0);
-  
-    display.clearDisplay();
-    display.setCursor(0,0);
-    display.println("MODE: CALIBRATION");
-    display.setTextSize(3);
-    display.println("DONE");
-    display.display();
-    display.setTextWrap(false);
-    delay(1500);
-    range = max - min;
+  else if(device_mode == sweep){
+    Serial.println("Mode: Sweep");
   }
-  else if(mode == "manual"){
-    digitalWrite(servopin, LOW);
-    digitalWrite(servopin, HIGH);
-    delayMicroseconds(1000 + (pulse * 1000));
-    digitalWrite(servopin, LOW);
-    display.println("PULSE: " + String(1+pulse));
-    display.println("ANGLE: " + String(pulse * 180.0));
-    display.println("POT: " + String(pulse));
-  }
-  else if(mode == "sweep"){
-    display.println("SPEED: " + String(pulse * 50));
-    display.setTextWrap(true);
-    display.println("Use the potentiometer for changing speed");
-
-    float i = i + increment;
-    if(i>1000){
-      i = 1000.0;
-      increment *= -1;
-    }
-    else if(i < 0){
-      i = 0.0;
-      increment *= -1;
-    }
-    digitalWrite(servopin, LOW);
-    digitalWrite(servopin, HIGH);
-    delayMicroseconds(1000 + i);
-    digitalWrite(servopin, LOW);
-    delay((1.0-pulse) * 50);
-  }
-  else if(mode == "reset"){
-    display.setTextSize(3);
-    display.println("RESET!");
-    display.display();
-    digitalWrite(servopin, LOW);
-    digitalWrite(servopin, HIGH);
-    delayMicroseconds(1000);
-    digitalWrite(servopin, LOW);
+  else if(device_mode == manual){
+    Serial.println("Mode: Manual");
   }
 
-  display.display();
+  delay(200);
 }
-
-// #include<Arduino.h>
-
-// #define resetpinout 7
-// #define resetpinin 8
-
-// int resethighfor = 0;
-
-// void setup(){
-//     Serial.begin(9600);
-//     digitalWrite(resetpinout, HIGH);
-//     pinMode(resetpinin, LOW);
-// }
-
-// void loop(){
-//     if(digitalRead(resetpinin) == HIGH){
-//         resethighfor++;
-//         Serial.println("Reset pressed ");
-//     }
-// }
