@@ -16,4 +16,4 @@ Stardance to 14-12-2026
 ***
 14-12-2026-21:26IST
 - Added display, it works and was easier then I thought, the first time I implemented it, it was really annoying but this time it was smooth
-- The firmware is done and now I will test the device.
+- The firmware is done and now I will test the device. Also i made it such that the connected servo reset to 0 degrees

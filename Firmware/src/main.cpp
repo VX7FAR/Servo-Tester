@@ -69,6 +69,8 @@ void setup()
   pinMode(7, OUTPUT);
   pinMode(manual_pin, INPUT_PULLUP);
 
+  servoout.write(0);
+
   // Remove the code below till the end of setup() if you dont want animation
    for(int i=0; i<12; i++){
      display.clearDisplay();
@@ -180,7 +182,8 @@ void loop()
     display.println("MANUAL MODE");
     display.setTextSize(1);
     display.print("ANGLE: ");
-    display.println(180.0 * (servo_pulse - 1.0));
+    display.print(180.0 * (servo_pulse - 1.0));
+    display.println(" deg");
     display.print("PULSE: ");
     display.println(servo_pulse);
   }
