@@ -14,4 +14,6 @@ Stardance to 14-12-2026
 - I also removed the calibration system and instead of that I am keeping 3 modes reset, sweep and manual.
 
 ***
-
+14-12-2026-21:26IST
+- Added display, it works and was easier then I thought, the first time I implemented it, it was really annoying but this time it was smooth
+- The firmware is done and now I will test the device.

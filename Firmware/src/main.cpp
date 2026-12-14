@@ -70,18 +70,19 @@ void setup()
   pinMode(manual_pin, INPUT_PULLUP);
 
   // Remove the code below till the end of setup() if you dont want animation
-  //  for(int i=0; i<12; i++){
-  //    display.clearDisplay();
-  //    display.setCursor(0,0);
-  //    display.drawBitmap(0,0,start_animation[i], 128, 32, SSD1306_WHITE);
-  //    display.display();
-  //    delay(125);
-  //  }
+   for(int i=0; i<12; i++){
+     display.clearDisplay();
+     display.setCursor(0,0);
+     display.drawBitmap(0,0,start_animation[i], 128, 32, SSD1306_WHITE);
+     display.display();
+     delay(125);
+   }
   display.clearDisplay();
 }
 
 void loop()
 {
+  display.clearDisplay();
   frame_time = millis() - last_milis;
   last_milis = millis();
 
@@ -114,6 +115,9 @@ void loop()
     {
       servoout.write(0);
       Serial.println("RESET MODE");
+      display.setTextSize(3);
+      display.setCursor(0,0);
+      display.println("RESET");
     }
     else
     {
@@ -125,6 +129,11 @@ void loop()
   {
     while (device_mode == sweep)
     {
+      display.clearDisplay();
+      display.setCursor(0,0);
+      display.setTextSize(2);
+      display.println("+ SWEEP");
+      display.display();
       for (int i = 0; i <= 180; i++)
       {
         if (device_mode == sweep)
@@ -139,6 +148,11 @@ void loop()
           }
         }
       }
+      display.clearDisplay();
+      display.setCursor(0,0);
+      display.setTextSize(2);
+      display.println("- SWEEP");
+      display.display();
       for (int i = 180; i >= 0; i--)
       {
         if (device_mode == sweep)
@@ -159,7 +173,18 @@ void loop()
   {
     Serial.print("POT: ");
     Serial.println(servo_pulse);
+    servoout.write(servo_pulse * 180.0);
+
+    display.setTextSize(2);
+    display.setCursor(0,0);
+    display.println("MANUAL MODE");
+    display.setTextSize(1);
+    display.print("ANGLE: ");
+    display.println(180.0 * (servo_pulse - 1.0));
+    display.print("PULSE: ");
+    display.println(servo_pulse);
   }
 
   // Serial.println(servo_pulse);
+  display.display();
 }
