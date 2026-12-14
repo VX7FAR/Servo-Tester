@@ -13,6 +13,7 @@
 #include <Adafruit_GFX.h>
 #include "animation.h"
 #include <string.h>
+#include <Servo.h>
 
 String mode = "manual";
 
@@ -23,7 +24,7 @@ enum current_mode
   reset
 };
 current_mode device_mode = manual;
-unsigned reset_time;
+unsigned timer;
 float frame_time;
 unsigned long last_milis;
 
@@ -41,11 +42,14 @@ int previous_pot;
 uint8_t potpin = A0;
 
 float servo_pulse;
+Servo servoout;
 
 const uint8_t *start_animation[] = {frame0, frame1, frame2, frame3, frame4, frame5, frame6, frame7, frame8, frame9, frame10, frame11};
 
 void setup()
 {
+  servoout.attach(11);
+
   Serial.begin(9600);
   if (!display.begin(SSD1306_SWITCHCAPVCC, ADDRESS))
   {
@@ -85,14 +89,7 @@ void loop()
   manual_pressed = !digitalRead(manual_pin);
   pot_value = analogRead(potpin);
 
-  servo_pulse = 1.0 + (pot_value/1023.0);
-
-  if (abs(pot_value - previous_pot) > 2)
-  {
-    Serial.print("POT VALUE: ");
-    Serial.println(pot_value);
-    previous_pot = pot_value;
-  }
+  servo_pulse = 1.0 + (pot_value / 1023.0);
 
   if (sweep_pressed && manual_pressed)
   {
@@ -110,22 +107,59 @@ void loop()
     }
   }
 
-  if(device_mode == reset){
-    reset_time += frame_time;
-    if(reset_time < 3000){
-      Serial.println("Mode: Reset");
+  if (device_mode == reset)
+  {
+    timer += frame_time;
+    if (timer < 1500)
+    {
+      servoout.write(0);
+      Serial.println("RESET MODE");
     }
-    else{
-      reset_time = 0;
+    else
+    {
+      timer = 0;
       device_mode = manual;
     }
   }
-  else if(device_mode == sweep){
-    Serial.println("Mode: Sweep");
+  else if (device_mode == sweep)
+  {
+    while (device_mode == sweep)
+    {
+      for (int i = 0; i <= 180; i++)
+      {
+        if (device_mode == sweep)
+        {
+          servoout.write(i);
+          Serial.print("RSWEEP: ");
+          Serial.println(i);
+          if (!digitalRead(manual_pin))
+          {
+            device_mode = manual;
+            break;
+          }
+        }
+      }
+      for (int i = 180; i >= 0; i--)
+      {
+        if (device_mode == sweep)
+        {
+          servoout.write(i);
+          Serial.print("RSWEEP: ");
+          Serial.println(i);
+          if (!digitalRead(manual_pin))
+          {
+            device_mode = manual;
+            break;
+          }
+        }
+      }
+    }
   }
-  else if(device_mode == manual){
-    Serial.println("Mode: Manual");
+  else if (device_mode == manual)
+  {
+    Serial.print("POT: ");
+    Serial.println(servo_pulse);
   }
 
-  delay(200);
+  // Serial.println(servo_pulse);
 }
