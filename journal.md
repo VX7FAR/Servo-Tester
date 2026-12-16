@@ -17,3 +17,9 @@ Stardance to 14-12-2026
 14-12-2026-21:26IST
 - Added display, it works and was easier then I thought, the first time I implemented it, it was really annoying but this time it was smooth
 - The firmware is done and now I will test the device. Also i made it such that the connected servo reset to 0 degrees
+
+***
+
+15-12-2026
+- I tried running the servo tester after small assembly and soldering, it doesnt work, blyat
+- I have no idea why it could be happening, i used a seperate code and it still doesnt work and sighh lets see what happens cuz i think the signal is not reaching to the servo but it is getting the required voltage
