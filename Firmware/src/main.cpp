@@ -48,7 +48,7 @@ const uint8_t *start_animation[] = {frame0, frame1, frame2, frame3, frame4, fram
 
 void setup()
 {
-  servoout.attach(11);
+  servoout.attach(12);
 
   Serial.begin(9600);
   if (!display.begin(SSD1306_SWITCHCAPVCC, ADDRESS))
